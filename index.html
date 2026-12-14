@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Mood Index</title>
+  <meta name="description" content="A visual index of style in fashion, beauty, objects and pop. Browse 2024–26, the 2027 forecast and a special collection of girl groups and solo artists.">
+  <meta name="referrer" content="no-referrer">
+  <link rel="icon" href="mark.svg">
+  <link rel="stylesheet" href="style.css">
+  <script src="sources.js" defer></script>
+  <script src="boards.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <a href="#collection" class="skip">Skip to images</a>
+  <header>
+    <a class="brand" href="#2027"><img width="30" height="30" src="mark.svg" alt="">Mood Index</a>
+    <nav aria-label="Collections"></nav>
+    <div class="actions">
+      <button data-action="search" aria-label="Search styles" title="Search styles (/)"></button>
+      <a href="#saved" aria-label="Saved images" title="Saved images" class="saved-link"></a>
+      <button data-action="about" title="About and sources" aria-label="About and sources"></button>
+    </div>
+  </header>
+  <main id="collection" tabindex="-1"><noscript>Turn on JavaScript to browse Mood Index.</noscript></main>
+  <footer><a href="#2027"><img src="mark.svg" width="19" height="19" alt="">Mood Index</a><button data-action="about">About &amp; sources</button><button data-action="top">Back to top ↑</button></footer>
+  <dialog id="dialog" aria-labelledby="dialog-title"></dialog>
+  <div id="notice" role="status" aria-live="polite"></div>
+</body>
+</html>
