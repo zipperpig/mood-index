@@ -1,0 +1,25 @@
+# Style kit + Palette
+
+Open a [style kit](https://zipperpig.github.io/mood-index/?kit#2027/moss) or use **Style kit ↓** on a board. Pick individual pieces across boards or try **Use this set**. **Shuffle** replaces the study on the table. Previously collected samples stay in the palette. Drag the dotted grip to move the tray. Double-click the grip to reset its position.
+
+## Compose
+
+Open **Palette**, select samples in **Collected** and press **Remix**. Each square takes up to five colours, seven forms and three type samples. Missing categories are filled from a style kit. Auto layout alternates between Grid, Windows, Pinch and Exchange. Choose a specific composition to keep the same treatment across remixes.
+
+Drag any piece on the square or select it in **Layers**. Select a colour to change the paper or ink. The arrow keys move a selected layer and Shift increases the step. Use Undo and Redo to compare changes. Save adds a separate editable copy to My posters. Export PNG creates a 2400 × 2400 image without selection controls.
+
+The tray, working document and saved posters use local browser storage. Clearing site data removes them. Export images you want to keep. There is no cloud sync or upload of compositions.
+
+## How the images work
+
+- Each board retains its five original swatches and twelve original images. Three additional Cosmos studies per board supply more texture. Sources for each new sample are linked below the kit and in the layer editor. Cosmos references use https://www.cosmos.so/e/ followed by the image ID in atlas.js. The [original index](../README.md) explains image credits. All photographs and artwork belong to their respective creators. Check rights and credits before reuse.
+- The atlas measures four candidate patches per image, including mean colour, luminance variation, edge strength and direction. Each refresh selects distinct images from the cached pool, five from this board and two from the related set. There is no live web crawl. Motifs, proportions and type directions use editorial profiles. Silhouettes are drawn procedurally and rendered with surface shading, grain and sampled texture. Typefaces are design suggestions.
+- The local layout model predicts positions and sizes for up to seven material layers. A small neural network was trained on 12,288 synthetic arrangements derived from four hand compositions. Input features include shape proportions, density, contrast and random variation. The renderer places hands, colour registers and type, then applies masks, border details and paper texture. No archive images or visitor data were used to train the network. No external AI service runs during a visit.
+- For development, serve the repository root over HTTP, for example with `python3 -m http.server 8080`. The website requires no build. Optional maintenance scripts are [measure.cjs](../tools/measure.cjs) for the image atlas (Node and sharp) and [fit_layout.py](../tools/fit_layout.py) for the layout weights (Python and NumPy).
+- The [font files](fonts/) come from [Fontsource](https://fontsource.org/) and include each family's licence. The original site fonts are unchanged.
+
+## Hand artwork
+
+[Transparent hand sheet](hands.png) generated once with the built-in image generation tool. The renderer reuses the three monochrome cutouts. The generation prompt follows.
+
+> Create a single landscape 3:2 production-ready transparent sprite sheet for an avant garde printed collage poster designer. Exactly THREE separate black-and-white photographic paper cutouts, spaced left to right in an orderly row of three equal width columns, each object completely separate and fully inside its column and all facing upward. Three realistic different adult hands with short natural nails and bare wrists, beautiful unretouched skin, editorial vintage offset newsprint halftone grain, rich charcoal black shadows and high key gray highlights, truly monochromatic. One cutout per column, each almost the full height of the canvas. Left column: an open right hand palm facing viewer, long slim fingers gently splayed, thumb to left, wrist vertically down, five anatomically accurate fingers. Center column: the BACK of a relaxed elegant hand, fingers pointing straight upward close together with a little air between them, slightly tilted and expressive, thumb to right, nails visible. Right column: side view of a cupped darker hand reaching delicately UP to hold an invisible little sphere between the tip of thumb and index with a little open gap, other three fingers softly curled. All wrists end with clean horizontal straight scissor cuts at equal height above the lower edge. There should be generous clear empty space between each of the three hand cutouts, and small padding above the fingertips and below wrists. True alpha transparent backdrop including between fingers, solid opaque hands. No letters, no jewellery, no graphic decoration, no extra objects, no outlines, no frame, no drawn boxes, no shadows on the background. Pure isolated hand photography for compositing.
