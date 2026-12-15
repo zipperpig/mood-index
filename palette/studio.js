@@ -25,7 +25,7 @@
   let assets,focusId,round=0,job=0,kitJob=0,busy=false,actionTimer,drag,stash=[],redo=[],generation=0;
   const selected=v=>tray.some(t=>t.uid===v.uid);
   const sourceOf=v=>picture.get(v.img)?.p.page||'https://www.cosmos.so/e/'+v.img;
-  const title=v=>v.kind==='type'?A.fonts[v.font][0]:v.kind==='colour'?'#'+v.hex.toUpperCase():v.kind==='hand'?'Hand':v.shape[0].toUpperCase()+v.shape.slice(1)+' · '+v.surface;
+  const title=v=>v.kind==='type'?A.fonts[v.font][0]:v.kind==='colour'?'#'+v.hex.toUpperCase():v.kind==='texture'?v.label:v.kind==='hand'?'Hand':v.shape[0].toUpperCase()+v.shape.slice(1)+' · '+v.surface;
   function note(s){
     if(!editor.open)return toast(s);
     const area=q('.mi-message',editor);if(!area)return;
@@ -41,7 +41,10 @@
       });
     }
     if(v.kind==='colour'){ctx.fillStyle='#'+v.hex;ctx.fillRect(0,0,w,h);return Promise.resolve()}
-    if(v.kind==='hand'){return A.load('palette/hands.png').then(im=>ctx.drawImage(im,...P.sheet[v.hand],w*.25,0,w*.5,h))}
+    if(v.kind==='hand'){
+      const crop=P.sheet[v.hand],s=Math.min(w/crop[2],h/crop[3]);
+      return A.load(P.handFile(v.hand)).then(im=>ctx.drawImage(im,...crop,(w-crop[2]*s)/2,(h-crop[3]*s)/2,crop[2]*s,crop[3]*s))
+    }
     return A.material(v).then(im=>{
       const sw=big?w:Math.min(w,h*v.ratio),sh=big?h:Math.min(h,w/v.ratio);
       ctx.drawImage(im,(w-sw)/2,(h-sh)/2,sw,sh)
@@ -110,21 +113,23 @@
   };
   // Each placement is a centre point, width, height and rotation on a paper sheet.
   const desktop=[
-    [91,134,80,137,-12],[157,142,80,137,-7],[222,145,80,137,-1],[287,141,80,137,5],[351,133,80,137,11],
-    [516,155,211,203,-13],[812,338,212,215,8],[688,121,119,115,15],[1072,355,158,181,-13],
-    [581,388,176,171,8],[941,246,115,114,-13],[407,424,95,93,15],
-    [222,306,350,122,-5],[965,110,344,118,4],[190,455,268,52,0]
+    [88,117,72,128,-13],[147,127,72,128,-7],[206,130,72,128,-1],[265,126,72,128,5],[324,116,72,128,12],
+    [487,125,173,167,-14],[1058,303,182,170,11],[663,93,107,101,9],[537,535,151,151,-13],
+    [716,616,133,128,9],[751,230,105,106,-14],[115,640,104,99,14],
+    [205,282,325,108,-4],[962,116,368,113,4],[986,621,321,56,0],[376,655,280,70,1],[1085,468,171,67,-6],
+    [140,456,194,172,-9],[320,500,168,193,10],[471,336,192,175,-8],[620,337,164,165,12],[847,400,263,253,2]
   ];
   const mobile=[
     [68,71,66,85,-7],[129,75,66,85,-4],[190,76,66,85,0],[251,75,66,85,4],[312,71,66,85,7],
-    [110,226,157,154,-12],[271,411,169,170,7],[69,510,94,93,16],[295,631,125,135,-8],[115,674,131,122,5],[268,285,76,80,-18],[134,408,83,91,15],
-    [271,187,169,82,1],[110,346,171,71,-4],[190,792,259,53,0]
+    [94,224,147,144,-11],[269,611,145,145,9],[66,609,86,87,9],[270,971,128,119,-8],[83,952,116,110,7],[277,280,70,71,-17],[152,704,84,91,-8],
+    [270,192,171,82,1],[112,345,182,73,-4],[190,1074,276,53,0],[124,540,155,58,0],[108,1021,151,36,-3],
+    [92,441,139,128,-9],[233,784,132,146,10],[98,819,136,129,-7],[313,416,101,114,10],[235,436,168,162,4]
   ];
   let compact=false;
   function placePieces(){
     const holder=q('.mi-paper');if(!holder)return;
     compact=holder.clientWidth<660;
-    const map=compact?mobile:desktop,ww=compact?380:1200,hh=compact?850:540;
+    const map=compact?mobile:desktop,ww=compact?380:1200,hh=compact?1120:738;
     holder.style.aspectRatio=ww+'/'+hh;
     [...holder.querySelectorAll('.mi-piece')].forEach((btn,i)=>{
       const v=kit[i];let [x,y,w,h,r]=map[i];
@@ -158,6 +163,10 @@
         const c=mk('canvas','',btn);c.width=c.height=432;
         btn.setAttribute('aria-label',title(v));btn.setAttribute('aria-pressed',String(selected(v)));
         btn.title=(selected(v)?'Remove ':'Collect ')+title(v);btn.onclick=()=>toggle(v);
+        const feedback=()=>{q('.mi-caption p').textContent=title(v)};
+        const reset=()=>{q('.mi-caption p').textContent='Pick colours, forms, textures and type to mix across styles.'};
+        btn.onpointerenter=btn.onfocus=feedback;
+        btn.onpointerleave=btn.onblur=()=>{if(btn.isConnected)reset()};
         btn.style.setProperty('--delay',i*12+'ms');
         btn.insertAdjacentHTML('beforeend',`<span class="mi-plus">${icon('plus',14)}${icon('check',14)}</span>`);
         if(v.kind==='type')await A.loadFont(v.font);else await paintMini(c,v,true);
@@ -186,8 +195,8 @@
     panel.innerHTML=`<div class="mi-kithead"><div><h2>Style kit</h2><p>${paletteAtlas[b.id].hint}</p></div>
       <button class="mi-shuffle mi-btn">${icon('shuffle')} Shuffle</button></div>
       <div class="mi-sheet"><progress class="mi-load" max="1" value="0" aria-label="Sampling materials"></progress><div class="mi-paper"></div></div>
-      <div class="mi-caption"><p>Pick colours, forms and type to mix across styles.</p><button class="mi-use" disabled>Use this set ${icon('right',17)}</button></div>
-      <details><summary>Sample sources</summary><div class="mi-origins"></div><p>Details from this board and related images indexed on Cosmos. Type choices interpret the style. Texture, contrast and grain inform each new cutout.</p></details>`;
+      <div class="mi-caption"><p>Pick colours, forms, textures and type to mix across styles.</p><button class="mi-use" disabled>Use this set ${icon('right',17)}</button></div>
+      <details><summary>Sample sources</summary><div class="mi-origins"></div><p>Forms use details from this board and related photographs. The material samples are AI-generated visual studies, paired with typefaces chosen for this style.</p></details>`;
     q('.next').before(panel);
     q('.mi-shuffle').onclick=()=>{observer?.disconnect();round++;makeKit(b)};
     q('.mi-use').onclick=()=>{
@@ -210,7 +219,7 @@
   const controls=(code,label,sym,text=true,cls='')=>`<button data-do="${code}" title="${label}" aria-label="${label}" class="mi-btn ${cls}">${sym?icon(sym,17):''}${text?'<span>'+label+'</span>':''}</button>`;
   const clone=x=>JSON.parse(JSON.stringify(x));
   const currentLayer=()=>art?.layers.find(l=>l.uid===focusId);
-  let selectedIds=new Set(),locked=-1,base,library=false,lastTray=read('last',null);
+  let selectedIds=new Set(),base,library=false,lastTray=read('last',null);
   const trayKey=()=>tray.map(t=>t.uid).join('/');
   const trimTray=()=>new Set(P.groups.flatMap(k=>tray.filter(v=>v.kind===k).slice(-P.cap[k]).map(v=>v.uid)));
   function remember(){
@@ -228,7 +237,7 @@
   }
   function openStudio(force=false){
     base=activeBoard||byId(tray.at(-1)?.board)||byId(art?.base)||boards[0];
-    selectedIds=trimTray();locked=-1;focusId=null;library=false;
+    selectedIds=trimTray();focusId=null;library=false;
     editor.innerHTML=`<div class="mi-bar">
       <div>${controls('close','Close','close',false)}<h2>Palette</h2></div>
       <div class="mi-bar-actions">${controls('library','My posters',null)}${controls('save','Save','saved')}${controls('export','Export PNG','export',true,'mi-dark')}</div>
@@ -245,7 +254,6 @@
       </div>
       <div class="mi-side">
         <div class="mi-layout-controls">
-          <select aria-label="Composition" class="mi-select"><option value="-1">Auto layout</option>${P.modes.map((v,i)=>`<option value="${i}">${v}</option>`).join('')}</select>
           ${controls('remix','Remix','shuffle',true,'mi-dark')}
         </div>
         <div class="mi-edit"></div>
@@ -259,7 +267,6 @@
     editor.showModal();editor.scrollTop=0;
     const canvas=q('.mi-output canvas',editor);
     canvas.onpointerdown=startMove;canvas.onpointermove=move;canvas.onpointerup=endMove;canvas.onpointercancel=endMove;
-    q('.mi-select',editor).onchange=e=>{locked=+e.target.value;compose()};
     q('.mi-collected',editor).onchange=null;
     inventory();historyButtons();
     if(!art||force||lastTray!==trayKey())compose();else{
@@ -294,7 +301,7 @@
       btn.setAttribute('aria-pressed',String(selectedIds.has(v.uid)));
       btn.insertAdjacentHTML('beforeend',icon('close',15));
     }
-    if(tray.length>n)box.insertAdjacentHTML('beforeend','<p>Up to 5 colours, 7 forms and 3 type samples per poster.</p>');
+    if(tray.length>n)box.insertAdjacentHTML('beforeend','<p>Up to 5 colours, 7 forms, 5 textures and 5 type samples per poster.</p>');
     if(!tray.length)box.insertAdjacentHTML('beforeend',controls('collect','Back to the style kit','left'));
     chips.scrollTop=scroll;
   }
@@ -309,9 +316,7 @@
     const take=tray.filter(t=>selectedIds.has(t.uid));
     const b=byId(take.find(v=>v.kind==='type')?.board||take[0]?.board)||base;
     if(!take.length&&tray.length){note('Select at least one sample to remix.');return}
-    let mode=locked;
-    if(mode===-1)mode=A.pick([0,1,2,3].filter(i=>i!==art?.mode));
-    const doc=P.plan(b,take,mode);
+    const doc=P.plan(b,take,art);
     historyPush();focusId=null;generation++;
     if(await present(doc)){lastTray=trayKey();store('last',lastTray)}
   }
@@ -329,7 +334,7 @@
       const prepared=await P.prepare(doc,p=>{meter.value=.9*p});
       if(token!==job||!editor.open)return false;
       assets=prepared;art=doc;focusId=null;
-      q('.mi-mode',editor).textContent=P.modes[art.mode];
+      q('.mi-mode',editor).textContent='Auto layout';
       render();layersUI();inventory();historyButtons();remember();
       return true;
     }catch(err){console.error(err);note('A sample could not load. Please try Remix again.');return false}
@@ -372,6 +377,7 @@
       ${range('deg','Rotate',-180,180,Math.round(l.deg),'°')}
       <div class="mi-buttons">${controls('back','Lower','back')}${controls('front','Raise','front')}
       ${l.kind==='form'?controls('cut',l.style==='free'?'Frame':'Cut out',null):''}
+      ${l.kind==='texture'&&l.swatch<32?controls('weave',l.bind?'Detach':'Blend',null):''}
       ${l.kind!=='hand'?controls('delete','Delete layer','bin',false):''}</div>`;
     for(const inp of box.querySelectorAll('[data-value]')){
       let started=false;
@@ -382,7 +388,7 @@
         l[k]=k==='text'?inp.value:k==='hex'?inp.value.slice(1):k==='scale'?inp.value/100:+inp.value;
         if(l.kind==='hand'&&(k==='scale'||k==='deg')){
           const s=k==='scale'?l.scale/previous:1,angle=k==='deg'?(l.deg-previous)*Math.PI/180:0;
-          for(const t of art.layers.filter(t=>t.style==='inlay')){
+          for(const t of art.layers.filter(t=>t.style==='inlay'||t.bind===l.uid)){
             const x=t.x-l.x,y=t.y-l.y;
             t.x=l.x+s*(x*Math.cos(angle)-y*Math.sin(angle));
             t.y=l.y+s*(x*Math.sin(angle)+y*Math.cos(angle));
@@ -407,11 +413,25 @@
         art.ink=P.brightness(l.hex)<135?'fffaf0':'171718';
       }else art.ink=art.accent=l.hex;
       for(const t of list)if(t.kind==='type')t.hex=art.ink;
+      if(art.edition===2){
+        for(const t of list.filter(v=>v.kind==='hand')){
+          const raw=assets.get('sheet-'+t.hand);
+          assets.set(t.uid,Fusion.plate(t,raw,P.sheet[t.hand],art))
+        }
+      }
     }
     if(action==='delete'&&l.kind!=='hand'){list.splice(i,1);focusId=null}
     if(action==='front'||action==='back'){
       const next=betweenIndex(i+(action==='front'?1:-1),list);
       [list[i],list[next]]=[list[next],list[i]];
+    }
+    if(action==='weave'&&l.kind==='texture'){
+      if(l.bind){delete l.bind;l.style='free'}
+      else{
+        const nearest=list.filter(t=>t.kind==='hand').sort((a,b)=>Math.hypot(l.x-a.x,l.y-a.y)-Math.hypot(l.x-b.x,l.y-b.y))[0];
+        l.bind=nearest.uid;l.style='flow';
+        if(!P.hit(nearest,l.x,l.y,assets,art)){l.x=nearest.x;l.y=nearest.y}
+      }
     }
     if(action==='cut'&&l.kind==='form')l.style=l.style==='free'?'window':'free';
     layersUI();render();remember();
@@ -503,11 +523,10 @@
     if(op==='library')galleryUI();
     if(op==='remix')compose();
     if(op==='undo'||op==='redo')timeTravel(op);
-    if(['delete','back','front','cut','deselect','paper','ink'].includes(op))mutate(op);
+    if(['delete','back','front','cut','weave','deselect','paper','ink'].includes(op))mutate(op);
     if(btn.dataset.open){
       const item=gallery.find(t=>t.id===Number(btn.dataset.open));if(!item)return;
-      historyPush();galleryUI();base=byId(item.doc.base);locked=-1;
-      q('.mi-select',editor).value='-1';
+      historyPush();galleryUI();base=byId(item.doc.base);
       await present(clone(item.doc));
     }
     if(btn.dataset.delete){

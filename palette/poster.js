@@ -1,92 +1,25 @@
 // The canvas renderer is shared by the editor, saved studies and PNG export.
 const Poster = (()=>{
   const A=StudioArt,{between,random,newCanvas,material,loadFont,colours}=A;
-  const modes=['Grid','Windows','Pinch','Exchange'];
-  const motifs=[[0,504,569,865,0],[1,491,518,740,-7],[2,640,540,872,2],[2,295,749,625,60],[2,705,251,625,-120]];
-  const sheet=[[31,45,498,935],[588,24,413,955],[1063,108,444,871]];
-  const hs='palette/hands.png';
-  const groups=['colour','form','type'];
-  const cap={colour:5,form:7,type:3};
+  // The original three cuts keep their indices so existing saved works stay editable.
+  const sheet=[[31,45,498,935],[588,24,413,955],[1063,108,444,871],
+    [24,127,461,244],[530,170,479,219],[1067,91,454,352],
+    [46,566,455,411],[549,552,457,417],[1146,533,237,457]];
+  const handFile=i=>i<3?'palette/hands.png':'palette/gestures.webp';
+  const cap={colour:5,form:7,type:5,texture:5};
+  const groups=Object.keys(cap);
   function predict(mode,forms,rand){
     const [w,b,v,c]=paletteNetwork;
     const contrast=forms.reduce((s,t)=>s+t.patch[6],0)/forms.length;
     const motion=[rand()*2-1,rand()*2-1,between((contrast-34)/32,-1,1)];
-    const input=[...modes.map((_,i)=>+(mode===i)),...motion,(forms.length-4)/3,...Array.from({length:7},(_,i)=>between(((forms[i]?.ratio||1)-1)*1.8,-1,1)),...Array.from({length:21},()=>rand()*2-1)];
+    const input=[...[0,1,2,3].map((_,i)=>+(mode===i)),...motion,(forms.length-4)/3,...Array.from({length:7},(_,i)=>between(((forms[i]?.ratio||1)-1)*1.8,-1,1)),...Array.from({length:21},()=>rand()*2-1)];
     const project=(x,m,bias)=>bias.map((s,i)=>x.reduce((n,a,j)=>n+a*m[j][i],s));
     const output=project(project(input,w,b).map(x=>Math.tanh(x)),v,c);
     return {dx:motion[0]*29,slots:forms.map((_,i)=>[500+240*output[i*3],500+240*output[i*3+1],200+100*output[i*3+2]])};
   }
   const fit=(w,h,r)=>r>=1?[w,h/r]:[w*r,h];
-  function plan(b,selected,mode){
-    const seed=Math.floor(Math.random()*1e9),rnd=random(seed),fresh=A.generate(b,1);
-    const group=k=>selected.filter(t=>t.kind===k);
-    const chips=group('colour'),forms=group('form'),type=group('type');
-    const palette=chips.length?chips:fresh.slice(0,5);
-    if(!forms.length)forms.push(...fresh.slice(5,10));
-    if(!type.length)type.push(fresh[12]);
-    const order=[forms[0],...A.shuffle(forms.slice(1))];
-    const {dx,slots}=predict(mode,order,rnd);
-    const layers=[];
-    const ink=palette.map(t=>t.hex).sort((a,b)=>brightness(a)-brightness(b))[0];
-    const dark=brightness(ink)>127?'292724':ink;
-    const paper=palette[(seed>>>4)%palette.length].hex;
-    const accent=palette.reduce((a,b)=>Math.abs(brightness(b.hex)-93)<Math.abs(brightness(a.hex)-93)?b:a).hex;
-    let handPos=mode===3?motifs.slice(3):[motifs[mode]];
-    handPos.forEach(([hand,x,y,h,r])=>{
-      const box=sheet[hand];
-      layers.push({kind:'hand',hand,x:x+dx,y,w:h*box[2]/box[3],h,deg:r+rnd()*6-3,uid:'hand-'+x,scale:1})
-    });
-    const refs=layers.slice();
-    order.forEach((t,j)=>{
-      const [cx,cy,dim]=slots[j];
-      const style=mode===0?(j<5?'inlay':'free'):mode===1?(j%3===1?'print':'window'):'free';
-      let [w,h]=fit(dim*1.16,dim*1.16,t.ratio);
-      if(mode===0&&j<5){w=dim;h=dim*(j===0?.84:1)}
-      if(mode===1){w=dim*(j===0?1.14:1);h=dim*(j===0?.8:1)}
-      let x=between(cx,w*.5+22,978-w*.5),y=between(cy,h*.5+20,980-h*.5);
-      if(mode===2&&j===0){x=787+dx;y=294;w*=.78;h*=.78}
-      if(mode===3&&j===0){x=500+dx;y=500;w*=1.17;h*=1.17}
-      // Keep the title and secondary labels in clear margins.
-      if(mode===1){
-        if(x+w/2>530)y=Math.min(y,811-h/2);
-        if(x-w/2<315)y=Math.max(y,202+h/2);
-        if(x-w/2>520)y=Math.max(y,166+h/2);
-      }
-      if(mode===2&&x-w/2<394){
-        y=between(y,(type.length===3?279:213)+h/2,824-h/2);
-      }
-      if(mode===3&&x+w/2>607)y=Math.min(y,(type.length===3?711:786)-h/2);
-      if(mode===0&&j===5)x=Math.min(x,582);
-      // A supporting shape moves with the silhouette if it becomes an inlay.
-      if(style==='inlay' && j>0){
-        const origin=refs[0].x;
-        x=between(x,origin-(y>655?103:157),origin+(y>655?98:157));
-      }
-      layers.push({...t,x,y,w,h,deg:style==='free'?rnd()*48-24:0,scale:1,style});
-    });
-    if(mode===3){
-      const top=layers.splice(1,1)[0];layers.splice(3,0,top);
-    }
-    // Swatches form a small print register. Each remains an editable layer.
-    palette.forEach((t,i)=>{
-      const vert=mode===2||mode===3;
-      let x=vert?(mode===2?938:70):58+i*40,y=vert?(mode===2?93:682)+i*43:918;
-      if(mode===1)y=75;
-      if(mode===0)y=838;
-      layers.push({...t,x,y,w:vert?34:38,h:vert?39:36,deg:0,scale:1});
-    });
-    type.forEach((t,i)=>{
-      const positions=[
-        [[186,109,286,119],[824,864,268,109],[806,772,280,42]],
-        [[773,892,364,119],[181,151,258,74],[807,99,280,58]],
-        [[238,126,396,149],[210,897,322,95],[230,241,360,54]],
-        [[204,118,332,128],[802,875,296,109],[812,767,280,52]]
-      ];
-      const [x,y,w,h]=positions[mode][i];
-      const text=type.slice(0,i).some(u=>u.text===t.text)?paletteAtlas[t.board].hint.split(' · ')[0]:t.text;
-      layers.push({...t,text,x,y,w,h,hex:i===1?dark:'1f1e1b',deg:0,scale:1})
-    });
-    return {base:b.id,seed,mode,ink:dark,accent,paper,layers}
+  function plan(b,selected,previous){
+    return Fusion.plan(b,selected,previous,predict,sheet);
   }
   const brightness=c=>{const [r,g,b]=colours(c);return r*.25+g*.65+b*.10};
   const paint=m=>typeof m==='string'?'#'+m:m;
@@ -104,12 +37,19 @@ const Poster = (()=>{
     let done=0;
     const assets=new Map();
     await Promise.all(doc.layers.map(async l=>{
-      if(l.kind==='form'){
+      if(l.kind==='form'||l.kind==='texture'){
         const [cut,patch]=await Promise.all([material(l),material(l,true)]);
         assets.set(l.uid,{cut,patch})
       }
       if(l.kind==='type')await loadFont(l.font);
-      if(l.kind==='hand')assets.set('hand',await A.load(hs));
+      if(l.kind==='hand'){
+        const image=await A.load(handFile(l.hand));
+        if(doc.edition===2){
+          assets.set('sheet-'+l.hand,image);
+          assets.set(l.uid,Fusion.plate(l,image,sheet[l.hand],doc))
+        }
+        else assets.set('hand',image);
+      }
       progress(++done/doc.layers.length);
     }));
     return assets
@@ -197,6 +137,7 @@ const Poster = (()=>{
     c.restore();
   }
   function draw(canvas,doc,assets){
+    if(doc.edition===2)return Fusion.draw(canvas,doc,assets,{grain,typeFit,drawForm});
     const c=canvas.getContext('2d'),scale=canvas.width/1000;
     c.save();c.scale(scale,scale);c.fillStyle='#fffaf0';c.fillRect(0,0,1000,1000);
     c.fillStyle=paint(doc.paper);c.globalAlpha=doc.solidPaper?1:doc.mode===0?.052:.12;c.fillRect(0,0,1000,1000);c.globalAlpha=1;
@@ -230,12 +171,21 @@ const Poster = (()=>{
     const a=-l.deg*Math.PI/180, dx=x-l.x,dy=y-l.y;
     let u=(dx*Math.cos(a)-dy*Math.sin(a))/l.scale,v=(dx*Math.sin(a)+dy*Math.cos(a))/l.scale;
     if(Math.abs(u)>l.w/2+4||Math.abs(v)>l.h/2+4)return false;
+    if(l.bind){
+      const owner=doc.layers.find(t=>t.uid===l.bind);
+      if(owner&&!hit(owner,x,y,assets,doc))return false;
+      const tile=Fusion.stencil(l);
+      if(tile){
+        const coverage=alphaMap(tile),a=Math.floor(84*(.5+u/l.w)),b=Math.floor(84*(.5+v/l.h));
+        if(coverage&&a>=0&&a<84&&b>=0&&b<84)return coverage[(b*84+a)*4+3]>18
+      }
+    }
     if(l.style==='inlay')return hit(doc.layers.find(t=>t.kind==='hand'),x,y,assets,doc);
     if(!assets||(l.kind!=='hand'&&l.style!=='free'))return true;
-    const image=l.kind==='hand'?assets.get('hand'):assets.get(l.uid).cut;
+    const image=l.kind==='hand'?assets.get(doc.edition===2?l.uid:'hand'):assets.get(l.uid).cut;
     const alpha=alphaMap(image);if(!alpha)return true;
     if(l.kind==='hand'){
-      const [sx,sy,w,h]=sheet[l.hand];u=(sx+w*(.5+u/l.w))/image.width;v=(sy+h*(.5+v/l.h))/image.height;
+      const [sx,sy,w,h]=doc.edition===2?[0,0,image.width,image.height]:sheet[l.hand];u=(sx+w*(.5+u/l.w))/image.width;v=(sy+h*(.5+v/l.h))/image.height;
     }else{
       const w=Math.min(l.w,l.h*l.ratio);u=.5+u/w;v=.5+v*l.ratio/w;
     }
@@ -243,9 +193,13 @@ const Poster = (()=>{
   }
   function moveLayer(doc,l,x,y,assets){
     x=between(x,0,1000);y=between(y,0,1000);
-    if(l.kind==='hand')for(const t of doc.layers)if(t.style==='inlay'){t.x+=x-l.x;t.y+=y-l.y}
+    if(l.kind==='hand')for(const t of doc.layers)if(t.style==='inlay'||t.bind===l.uid){t.x+=x-l.x;t.y+=y-l.y}
+    if(l.bind){
+      const owner=doc.layers.find(t=>t.uid===l.bind);
+      if(owner&&!hit(owner,x,y,assets,doc)){delete l.bind;l.style='free'}
+    }
     if(l.style==='inlay'&&!hit(doc.layers.find(t=>t.kind==='hand'),x,y,assets,doc))l.style='free';
     l.x=x;l.y=y;
   }
-  return {modes,groups,cap,plan,draw,prepare,typeFit,hit,moveLayer,sheet,brightness};
+  return {handFile,groups,cap,plan,draw,prepare,typeFit,hit,moveLayer,sheet,brightness};
 })();

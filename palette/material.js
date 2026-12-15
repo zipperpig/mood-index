@@ -6,6 +6,7 @@ const StudioArt = (()=>{
   const shuffle=items=>{let a=items.slice();for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
   const random=seed=>()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
   const fonts={
+    ...PaletteStock.faces,
     serif:['Cormorant Garamond','cormorant-garamond'],italic:['Bodoni Moda Italic','bodoni-moda'],
     book:['Fraunces','fraunces'],bold:['Anton','anton'],wide:['Unbounded','unbounded'],
     sans:['Space Grotesk','space-grotesk'],script:['Ballet','ballet'],pen:['Caveat','caveat'],
@@ -159,9 +160,47 @@ const StudioArt = (()=>{
     c.restore();return canvas
   }
   const cache=new Map();
+  async function surface(v,flat){
+    const id=v.swatch,object=id>=32,count=object?3:4;
+    const file=PaletteStock.files[object?2:id>>4];
+    const image=await load('palette/'+file);
+    const out=newCanvas(432),c=out.getContext('2d'),n=432;
+    const i=id%16,cell=image.width/count,margin=object?0:6;
+    // The wispy edges of individual objects can extend past the nominal cell.
+    const objects=[[34,0,375,420],[418,8,387,412],[810,0,444,425],
+      [8,426,391,410],[405,425,426,403],[831,425,422,404],
+      [20,836,386,418],[409,837,413,416],[826,836,422,415]];
+    if(object){
+      const [x,y,w,h]=objects[i],s=n/Math.max(w,h);
+      c.drawImage(image,x,y,w,h,(n-w*s)/2,(n-h*s)/2,w*s,h*s);
+      return out;
+    }
+    if(!flat){
+      // Frayed woven edges and deckled foil, drawn around the entire unembossed sample.
+      const fabric=[5,6,7,8,9,10,11,13,14,16,17,18,19,25,27,28,31].includes(id);
+      const rnd=random(v.seed);
+      c.beginPath();
+      for(let side=0;side<4;side++){
+        const m=fabric?66:170;
+        for(let k=0;k<m;k++){
+          const wave=fabric?9*(k%2):Math.sin(k*.11)*5+Math.cos(k*.046)*6;
+          c.lineTo(17+(n-34)*k/m,14+wave+rnd()*(fabric?2:10))
+        }
+        c.translate(n,0);c.rotate(Math.PI/2);
+      }
+      c.closePath();c.clip();
+    }
+    c.drawImage(image,(i%4)*cell+margin,Math.floor(i/4)*cell+margin,cell-2*margin,cell-2*margin,0,0,n,n);
+    return out
+  }
   async function material(v,flat=false){
     const id=v.uid+(flat?'p':'m');
     if(cache.has(id))return cache.get(id);
+    if(v.kind==='texture'){
+      const s=await surface(v,flat);cache.set(id,s);
+      if(cache.size>60)cache.delete(cache.keys().next().value);
+      return s
+    }
     const img=await load(srcFor(v)),n=432,s=newCanvas(n),c=s.getContext('2d',{willReadFrequently:true});
     crop(c,img,v,n);
     if(!flat){
@@ -232,9 +271,8 @@ const StudioArt = (()=>{
         /ring|orb|ball|pearl|disc|clock|star|dot|ray/.test(shape)?1:proportion;
       parts.push(item(b,'form',{uid:'m'+seed,shape,seed,surface,ratio,patch:p,hex:colour.hex,extra,img:extra?profile.more[i-12]:b.images[i].id,mix:Math.random()*.22+.42}));
     }
-    const ff=round?shuffle(profile.fonts):[...profile.fonts.slice(0,2),...shuffle(profile.fonts.slice(2))];
-    const type=ff.slice(0,3).map((font,i)=>item(b,'type',{uid:b.id+'-t'+font+i,font,text:i===2?b.tones.join(' · '):b.title,hex:b.palette[4]}));
-    return [...chips,...parts,...type]
+    const {type,textures}=PaletteStock.samples(b,round,{shuffle,pick});
+    return [...chips,...parts,...type,...textures]
   }
   return {generate,loadFont,fonts,family,material,newCanvas,load,srcFor,crop,between,pick,shuffle,colours,random};
 })();

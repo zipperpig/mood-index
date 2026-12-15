@@ -6,9 +6,9 @@
 .mi-kithead h2,.mi-bar h2,.mi-library h2{font-size:clamp(26px,2.1vw,42px);font-weight:500;letter-spacing:-.052em}
 .mi-kithead p,.mi-caption,.mi-kit details,.mi-studio p,.mi-studio small{color:#73736e;font-size:14px;font-weight:400}
 .mi-kithead p{margin-top:5px}
-.mi-btn,.mi-select{height:38px;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:0 15px;border-radius:40px;border:1px solid #deded9;background:#fff;color:#1d1d1a;font:500 14px/1 "Helvetica Neue",Arial,sans-serif;letter-spacing:-.02em;white-space:nowrap}
+.mi-btn{height:38px;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:0 15px;border-radius:40px;border:1px solid #deded9;background:#fff;color:#1d1d1a;font:500 14px/1 "Helvetica Neue",Arial,sans-serif;letter-spacing:-.02em;white-space:nowrap}
 .mi-btn:disabled{opacity:.36;cursor:default}
-.mi-btn:hover:not(:disabled),.mi-select:hover{background:#eeeee9}
+.mi-btn:hover:not(:disabled){background:#eeeee9}
 .mi-btn.mi-dark{background:#20201e;color:white;border-color:#20201e}
 .mi-btn.mi-dark:hover:not(:disabled){background:#40403c}
 .mi-sheet{isolation:isolate;background:#f7f6f2;border-radius:var(--radius);position:relative;overflow:hidden;min-height:120px}
@@ -17,7 +17,8 @@
 .mi-studio progress,.mi-load{height:3px;border:0;accent-color:#232320;background:#e7e7e2}
 .mi-studio progress::-webkit-progress-bar,.mi-load::-webkit-progress-bar{background:#e7e7e2}
 .mi-studio progress::-webkit-progress-value,.mi-load::-webkit-progress-value{background:#232320;transition:width .14s}
-.mi-paper{position:relative;aspect-ratio:1200/540;width:100%}
+.mi-paper{position:relative;aspect-ratio:1200/738;width:100%}
+.mi-piece.mi-texture canvas{filter:drop-shadow(2px 4px 4px #241c111a) drop-shadow(.5px 1px 1px #1d1b1320)}
 .mi-piece{position:absolute;transition:filter .16s;isolation:isolate;outline-offset:3px}
 .mi-piece canvas{width:100%;height:100%;display:block;animation:mi-place .24s var(--delay) ease both;transition:scale .17s}
 .mi-form canvas{filter:drop-shadow(1px 4px 3px #1c1b151c) drop-shadow(0 1px .6px #1b140f22)}
@@ -84,7 +85,6 @@ body:has(.mi-dock:not([hidden])):after{content:'';display:block;height:125px}
 .mi-side{display:flex;flex-direction:column;gap:20px}
 .mi-layout-controls{gap:8px}
 .mi-layout-controls>:last-child{flex:1}
-.mi-select{min-width:0;flex:1;cursor:pointer;height:40px;border-radius:24px;padding-inline:12px}
 .mi-side h3{font-size:16px;letter-spacing:-.024em;font-weight:500;line-height:1.45}
 .mi-side h3 small{margin-left:4px;font-size:12px}
 .mi-side p{font-size:13px;line-height:1.4;margin:3px 0 8px}
@@ -119,7 +119,7 @@ body:has(.mi-dock:not([hidden])):after{content:'';display:block;height:125px}
   .mi-kit{padding-top:23px}
   .mi-kithead p,.mi-caption,.mi-kit details{font-size:13px}
   .mi-kithead h2{font-size:23px}
-  .mi-paper{aspect-ratio:380/850}
+  .mi-paper{aspect-ratio:380/1120}
   .mi-plus{width:20px;height:20px;top:1px;right:1px}
   .mi-studio{width:100%;max-width:100%;max-height:100dvh;height:100dvh;border-radius:0}
   .mi-bar{padding:10px 12px;gap:6px}
